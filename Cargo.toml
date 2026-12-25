@@ -1,0 +1,22 @@
+[package]
+name = "cicero-reader"
+version = "1.0.0"
+edition = "2021"
+description = "Cicero - book reader narrator. Android app plus Rust desktop companion. Pro US$9/month."
+license = "LicenseRef-Source-Available-1.0"
+homepage = "https://simoesctt.github.io/cicero-reader/"
+repository = "https://github.com/SimoesCTT/cicero-reader"
+keywords = ["audiobook", "narration", "epub", "reader", "offline"]
+categories = ["command-line-utilities", "multimedia::audio"]
+
+[[bin]]
+name = "cicero"
+path = "src/main.rs"
+
+# Zero dependencies: std only.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
