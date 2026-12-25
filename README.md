@@ -1,0 +1,58 @@
+# Cicero — the orator reads your books aloud
+
+![Cicero](docs/cover.png)
+
+Marcus Tullius Cicero was Rome's greatest orator. This Cicero reads your
+books to you: import an EPUB, PDF or text file on your Android phone, press
+play, and listen chapter by chapter. Your books never leave your phone.
+No account, no cloud, no subscription trap to start.
+
+**Download:** [Cicero 1.0.0 APK](https://github.com/SimoesCTT/cicero-reader/releases/latest)
+**Page:** https://simoesctt.github.io/cicero-reader/
+
+## What it does
+
+- Import **EPUB, PDF or plain text** books from your phone
+- Chapter list with narration minutes, open any chapter
+- **Play / pause / resume / stop**, previous and next chapter
+- Automatic next chapter, position remembered between sessions
+- **Voices**: pick from the on-device voices on your phone
+- **Speed** control from 0.5x to 1.5x
+- Fully on-device narration; works offline, in a plane, in a tunnel
+
+## Free and Pro
+
+- **Free:** 20 minutes of narration every day.
+- **Cicero Pro — US$9/month:** unlimited narration, whole-book chapter
+  batch, and **audio export** (chapter audio files for your audiobook shelf).
+
+Subscribe by emailing **amexsimoes@gmail.com**; your monthly unlock code
+arrives by email and works offline in the app. No account needed.
+
+## Desktop companion (Rust)
+
+```bash
+cargo install --path .
+cicero plan book.txt        # chapters and narration minutes
+cicero narrate book.txt 3   # read chapter 3 via system speech engine
+cicero unlock CCyyyymm-XXXX-XXXX-XXXX
+cicero status
+```
+
+The Android app is the primary product; the Rust CLI prepares books and
+shares the same Pro unlock.
+
+## Honest limits
+
+- Narration quality depends on the speech voices installed on your phone.
+- PDF import extracts embedded text; scanned-image PDFs have no text to read.
+  EPUB and text files work best.
+- Audio export writes WAV chapter files (long chapters as part files).
+
+## Licence
+
+Cicero wrapper: Source-Available Licence 1.0 (see LICENSE). Individual use
+is open; Linux distributions may not package or redistribute without prior
+written permission. Third-party notices are in ATTRIBUTION.md.
+
+Built by Americo Simoes (OLYSSIPO). Support: amexsimoes@gmail.com
