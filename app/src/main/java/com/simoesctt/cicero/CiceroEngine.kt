@@ -137,9 +137,9 @@ object CiceroEngine {
             maxNumSentences = 1
         )
         val created = OfflineTts(config = config)
-        if (created.numSpeakers < 53) {
+        if (created.numSpeakers() < 53) {
             throw IllegalStateException(
-                "Voice model loaded with only ${created.numSpeakers} speakers."
+                "Voice model loaded with only ${created.numSpeakers()} speakers."
             )
         }
         tts = created
