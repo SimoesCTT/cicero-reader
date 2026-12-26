@@ -46,8 +46,7 @@ https://simoesctt.github.io/cicero-model/
 - **Cicero Pro — US$9/month:** unlimited narration, whole-book chapter
   batch, and **audio export** (chapter audio files for your audiobook shelf).
 
-Subscribe by emailing **amexsimoes@gmail.com**; your monthly unlock code
-arrives by email and works offline in the app. No account needed.
+**Subscribe to Cicero Pro (US$9/month):** [Stripe checkout](https://buy.stripe.com/14AdR21Ujf8t7ZL1rlbbG0z) or [Payhip](https://payhip.com/b/EV8B5). Your monthly unlock code is emailed after payment.
 
 ## Desktop companion (Rust)
 
