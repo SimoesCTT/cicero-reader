@@ -7,7 +7,7 @@ books to you: import an EPUB, PDF or text file on your Android phone, press
 play, and listen chapter by chapter. Your books never leave your phone.
 No account, no cloud, no subscription trap to start.
 
-**Download:** [Cicero 1.1.0 APK](https://github.com/SimoesCTT/cicero-reader/releases/latest)
+**Download:** [Cicero 1.2.0 APK](https://github.com/SimoesCTT/cicero-reader/releases/latest)
 **Page:** https://simoesctt.github.io/cicero-reader/
 
 ## Rust inside
@@ -27,6 +27,18 @@ play/pause. The desktop companion is a std-only Rust CLI. No Python.
 - **Voices**: pick from the on-device voices on your phone
 - **Speed** control from 0.5x to 1.5x
 - Fully on-device narration; works offline, in a plane, in a tunnel
+
+## Voices
+
+**Default narrator: The Orator** - a deep, epic male preset in the spirit of
+the great screen orators of the classical epic era, slowed and lowered for
+gravitas. An original preset, not a clone of any actor.
+
+54 voices in the picker: 20 American English, 8 British English, 5 Japanese,
+8 Mandarin Chinese, 3 Spanish, 1 French, 4 Hindi, 2 Italian and
+3 Brazilian Portuguese. Heart (grade A) and Bella (A-) are the finest female
+voices; Emma leads the British voices. Hear samples of the main voices at
+https://simoesctt.github.io/cicero-model/
 
 ## Free and Pro
 

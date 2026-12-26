@@ -50,8 +50,8 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/*.apk dist/cicero-1.1.0.apk
-          sha256sum dist/cicero-1.1.0.apk | tee dist/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/*.apk dist/cicero-1.2.0.apk
+          sha256sum dist/cicero-1.2.0.apk | tee dist/SHA256SUMS.txt
           ls -lh dist/
       - uses: actions/upload-artifact@v4
         with:
@@ -63,6 +63,6 @@ jobs:
         with:
           files: dist/*
           body: |
-            Cicero 1.1.0 - the orator reads your books aloud. Android book reader narrator: import EPUB, PDF or text, play/pause chapter narration on-device, choose voices and speed, export chapter audio with Pro.
+            Cicero 1.2.0 - the orator reads your books aloud. Android book reader narrator: import EPUB, PDF or text, play/pause chapter narration on-device, choose voices and speed, export chapter audio with Pro.
             Rust core inside (JNI/NDK). Free: 20 minutes of narration a day. Pro US$9/month: unlimited narration and audio export - email amexsimoes@gmail.com to subscribe, unlock code arrives by email.
             Your books never leave your phone. No account, no cloud.

@@ -59,6 +59,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var playButton: Button
     private lateinit var chapterSpinner: Spinner
     private lateinit var voiceSpinner: Spinner
+    private lateinit var ciceroVoiceSpinner: Spinner
     private lateinit var proLabel: TextView
     private val handler = Handler(Looper.getMainLooper())
 
@@ -159,9 +160,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         row.addView(prev); row.addView(next); root.addView(row)
         root.addView(button("■  Stop") { stopNarration() })
 
-        root.addView(label("Voice"))
+        root.addView(label("Narrator voice (default: The Orator)"))
+        ciceroVoiceSpinner = Spinner(this); root.addView(ciceroVoiceSpinner)
+        ciceroVoiceSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item, Voices.pickerLabels
+        )
+        val savedVoice = prefs.getInt("ciceroVoiceIndex", 0)
+        ciceroVoiceSpinner.setSelection(savedVoice.coerceIn(0, Voices.pickerLabels.size - 1))
+        root.addView(button("Use narrator voice") { applyCiceroVoice() })
+        root.addView(button("▶  Preview voice") { previewVoice() })
+        root.addView(label("Phone voice (system)"))
         voiceSpinner = Spinner(this); root.addView(voiceSpinner)
-        root.addView(button("Use selected voice") { applyVoice() })
+        root.addView(button("Use selected phone voice") { applyVoice() })
 
         root.addView(label("Speed"))
         val speedBar = SeekBar(this).apply { max = 20; progress = 10 }
@@ -359,6 +369,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     .ifEmpty { listOf("Default voice") }
             )
         } catch (_: Exception) { }
+    }
+
+    private fun applyCiceroVoice() {
+        val i = ciceroVoiceSpinner.selectedItemPosition
+        prefs.edit().putInt("ciceroVoiceIndex", i).apply()
+        val id = Voices.idAt(i)
+        if (id == Voices.DEFAULT_ID) {
+            speed = Voices.ORATOR_SPEED
+            if (ttsReady) { tts.setSpeechRate(speed); tts.setPitch(Voices.ORATOR_PITCH) }
+            toast("The Orator: deep epic narrator, default voice.")
+            setStatus("Narrator: The Orator (deep epic preset, default).")
+        } else {
+            if (ttsReady) tts.setPitch(1.0f)
+            toast("Narrator voice: ${Voices.pickerLabels[i]}")
+            setStatus("Narrator: ${Voices.pickerLabels[i]}. Samples: simoesctt.github.io/cicero-model")
+        }
+    }
+
+    private fun previewVoice() {
+        if (!ttsReady) { toast("Speech engine not ready yet."); return }
+        applyCiceroVoice()
+        tts.speak(Voices.SAMPLE_LINE, TextToSpeech.QUEUE_FLUSH, Bundle(), "cicero-preview")
     }
 
     private fun applyVoice() {
