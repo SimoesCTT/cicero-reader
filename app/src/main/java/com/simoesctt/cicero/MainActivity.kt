@@ -9,11 +9,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
 import android.view.Gravity
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -32,15 +30,17 @@ import java.util.Locale
 /**
  * Cicero — book reader narrator.
  * Import EPUB, PDF or text; Cicero reads it aloud on-device, chapter by
- * chapter, with play/pause, voices, speed and audio export. No account,
- * no cloud: your books stay on your phone.
+ * chapter, with play/pause, voices, speed and audio export. Narration uses
+ * Cicero's own voice model on the phone (53 distinct voices, The Orator by
+ * default) - never the phone's system voice. No account, no cloud: your
+ * books stay on your phone.
  * Free: 20 minutes of narration a day. Pro US$9/month: unlimited,
  * chapter batch export. Unlock codes arrive by email after payment.
  */
-class MainActivity : Activity(), TextToSpeech.OnInitListener {
+class MainActivity : Activity() {
 
-    private lateinit var tts: TextToSpeech
-    private var ttsReady = false
+    @Volatile private var narrationGeneration = 0
+    @Volatile private var downloading = false
     private var book: Book? = null
     private var chapterIndex = 0
     private var chunkIndex = 0
@@ -48,9 +48,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var playing = false
     private var paused = false
     private var speed = 1.0f
-    private var voices: List<Voice> = emptyList()
-    private var exportQueue: MutableList<Int> = mutableListOf()
-    private var exporting = false
 
     private lateinit var status: TextView
     private lateinit var bookTitle: TextView
@@ -58,8 +55,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var readerText: TextView
     private lateinit var playButton: Button
     private lateinit var chapterSpinner: Spinner
-    private lateinit var voiceSpinner: Spinner
     private lateinit var ciceroVoiceSpinner: Spinner
+    private lateinit var downloadButton: Button
     private lateinit var proLabel: TextView
     private val handler = Handler(Looper.getMainLooper())
 
@@ -83,31 +80,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tts = TextToSpeech(this, this)
         buildUi()
         restoreLastBook()
         updateProLabel()
+        refreshVoicePackUi()
     }
 
-    override fun onInit(statusCode: Int) {
-        ttsReady = statusCode == TextToSpeech.SUCCESS
-        if (ttsReady) {
-            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) {}
-                override fun onDone(utteranceId: String?) {
-                    handler.post { onUtteranceDone(utteranceId ?: "") }
-                }
-                @Deprecated("deprecated")
-                override fun onError(utteranceId: String?) {
-                    handler.post { setStatus("Narration error. Try another voice.") }
-                }
-            })
-            loadVoices()
-            setStatus("Cicero is ready. Import a book to begin.")
-        } else {
-            setStatus("No speech engine found on this phone. Install a text-to-speech engine, then reopen Cicero.")
-        }
-    }
 
     // ---------- UI ----------
     private fun gold(): Int = Color.parseColor("#C9A227")
@@ -167,18 +145,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
         val savedVoice = prefs.getInt("ciceroVoiceIndex", 0)
         ciceroVoiceSpinner.setSelection(savedVoice.coerceIn(0, Voices.pickerLabels.size - 1))
-        root.addView(button("Use narrator voice") { applyCiceroVoice() })
+        ciceroVoiceSpinner.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?, view: View?, position: Int, id: Long
+                ) { applyCiceroVoice() }
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
         root.addView(button("▶  Preview voice") { previewVoice() })
-        root.addView(label("Phone voice (system)"))
-        voiceSpinner = Spinner(this); root.addView(voiceSpinner)
-        root.addView(button("Use selected phone voice") { applyVoice() })
+        downloadButton = button("Download Cicero voices (${CiceroEngine.PACK_MB} MB, once)") {
+            ensureVoicePack { }
+        }
+        root.addView(downloadButton)
 
         root.addView(label("Speed"))
         val speedBar = SeekBar(this).apply { max = 20; progress = 10 }
         speedBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
                 speed = 0.5f + value * 0.05f
-                if (ttsReady) tts.setSpeechRate(speed)
                 setStatus("Speed ${String.format(Locale.US, "%.2f", speed)}×")
             }
             override fun onStartTrackingTouch(bar: SeekBar?) {}
@@ -198,7 +182,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         readerText = label("", 16f).apply { setLineSpacing(4f, 1.15f) }
         root.addView(readerText)
         root.addView(label(
-            "Your books never leave this phone. Cicero narrates on-device. " +
+            "Your books never leave this phone. Cicero narrates on-device " +
+                "with its own 53 voices. " +
                 "Support: ${ProGate.SUPPORT_EMAIL}", 13f, Color.GRAY
         ))
         setContentView(ScrollView(this).apply { addView(root) })
@@ -286,10 +271,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         openChapter(chapter.coerceIn(0, b.chapters.size - 1))
     }
 
-    private fun openChapter(index: Int) {
+    private fun openChapter(index: Int, stopFirst: Boolean = true) {
         val b = book ?: run { toast("Import a book first."); return }
         if (index !in b.chapters.indices) { toast("No more chapters."); return }
-        stopNarration()
+        if (stopFirst) stopNarration()
         chapterIndex = index
         chunkIndex = 0
         val ch = b.chapters[index]
@@ -301,151 +286,230 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         prefs.edit().putInt("lastChapter", index).apply()
     }
 
+    // ---------- Voice pack ----------
+    private fun refreshVoicePackUi() {
+        if (!::downloadButton.isInitialized) return
+        if (CiceroEngine.isInstalled(this)) {
+            downloadButton.text = "Cicero voices installed (53 voices, offline)"
+            downloadButton.isEnabled = false
+            setStatus("Cicero is ready. Narrator: " +
+                Voices.pickerLabels[prefs.getInt("ciceroVoiceIndex", 0)] + ".")
+        } else {
+            downloadButton.text =
+                "Download Cicero voices (${CiceroEngine.PACK_MB} MB, once)"
+            downloadButton.isEnabled = !downloading
+            setStatus("First use: download the Cicero voice pack " +
+                "(${CiceroEngine.PACK_MB} MB, once). Then narration is offline.")
+        }
+    }
+
+    /** Ensure the voice pack exists, then run [then] on the UI thread. */
+    private fun ensureVoicePack(then: () -> Unit) {
+        if (CiceroEngine.isInstalled(this)) { then(); return }
+        if (downloading) { toast("Voice pack is downloading…"); return }
+        downloading = true
+        refreshVoicePackUi()
+        setStatus("Downloading Cicero voices (${CiceroEngine.PACK_MB} MB)… 0%")
+        Thread {
+            try {
+                CiceroEngine.download(this) { pct ->
+                    handler.post {
+                        setStatus("Downloading Cicero voices… $pct%")
+                    }
+                }
+                handler.post {
+                    downloading = false
+                    refreshVoicePackUi()
+                    toast("Cicero voices installed. The Orator is ready.")
+                    then()
+                }
+            } catch (e: Exception) {
+                handler.post {
+                    downloading = false
+                    refreshVoicePackUi()
+                    toast(e.message ?: "Voice pack download failed.")
+                    setStatus("Voice pack download failed. Check connection and retry.")
+                }
+            }
+        }.start()
+    }
+
     // ---------- Narration ----------
     private fun togglePlay() {
-        if (!ttsReady) { toast("Speech engine not ready yet."); return }
         if (book == null) { toast("Import a book first."); return }
         if (playing && !paused) {
-            // Pause: stop current utterance, resume restarts this chunk.
-            tts.stop(); paused = true; playing = false
+            narrationGeneration++
+            CiceroEngine.stop()
+            paused = true; playing = false
             playButton.text = "▶  Resume"
             setStatus("Paused.")
             return
         }
         val block = ProGate.blockReason(minutesUsedToday(), isPro())
         if (block != null) { showPro(block); return }
+        ensureVoicePack { startNarration() }
+    }
+
+    private fun startNarration() {
         paused = false; playing = true
         playButton.text = "⏸  Pause"
-        speakCurrent()
+        val generation = ++narrationGeneration
+        val voiceIndex = prefs.getInt("ciceroVoiceIndex", 0)
+        Thread { narrateLoop(generation, voiceIndex) }.start()
     }
 
-    private fun speakCurrent() {
-        if (chunkIndex >= chunks.size) {
-            // Next chapter automatically
-            val b = book ?: return
-            if (chapterIndex + 1 < b.chapters.size) {
-                openChapter(chapterIndex + 1)
-                playing = true; playButton.text = "⏸  Pause"
-                speakCurrent()
-            } else {
-                stopNarration(); setStatus("Finished. Cicero rests.")
+    private fun narrateLoop(generation: Int, voiceIndex: Int) {
+        while (generation == narrationGeneration && playing) {
+            if (chunkIndex >= chunks.size) {
+                val b = book ?: break
+                if (chapterIndex + 1 < b.chapters.size) {
+                    val next = chapterIndex + 1
+                    handler.post { openChapterKeepPlaying(next) }
+                    // Wait for the UI thread to swap chapters.
+                    Thread.sleep(150)
+                    continue
+                }
+                handler.post {
+                    stopNarration(); setStatus("Finished. Cicero rests.")
+                }
+                break
             }
-            return
+            val text = chunks[chunkIndex]
+            val part = chunkIndex + 1
+            val totalParts = chunks.size
+            val chapter = chapterIndex + 1
+            handler.post {
+                readerText.text = text
+                setStatus("Reading chapter $chapter, part $part of $totalParts, " +
+                    "in ${Voices.pickerLabels[voiceIndex]}.")
+            }
+            try {
+                val (samples, sampleRate) =
+                    CiceroEngine.synthesize(this, text, voiceIndex, speed)
+                if (generation != narrationGeneration || !playing) break
+                CiceroEngine.play(samples, sampleRate)
+            } catch (e: Exception) {
+                handler.post {
+                    stopNarration()
+                    toast("Narration failed: ${e.message}")
+                }
+                break
+            }
+            if (generation != narrationGeneration || !playing) break
+            handler.post { addUsageChars(text.length) }
+            val block = ProGate.blockReason(minutesUsedToday(), isPro())
+            if (block != null) {
+                handler.post { stopNarration(); showPro(block) }
+                break
+            }
+            chunkIndex++
         }
-        val text = chunks[chunkIndex]
-        readerText.text = text
-        tts.setSpeechRate(speed)
-        val params = Bundle()
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, "cicero-$chapterIndex-$chunkIndex")
-        setStatus("Reading chapter ${chapterIndex + 1}, part ${chunkIndex + 1} of ${chunks.size}.")
     }
 
-    private fun onUtteranceDone(id: String) {
-        if (exporting) { continueExport(); return }
-        if (!playing) return
-        if (chunkIndex < chunks.size) addUsageChars(chunks[chunkIndex].length)
-        val block = ProGate.blockReason(minutesUsedToday(), isPro())
-        if (block != null) {
-            stopNarration(); showPro(block); return
-        }
-        chunkIndex++
-        speakCurrent()
+    private fun openChapterKeepPlaying(index: Int) {
+        // Do not stop narration: the running loop picks up the new chapter.
+        openChapter(index, stopFirst = false)
+        playButton.text = "⏸  Pause"
     }
 
     private fun stopNarration() {
-        if (ttsReady) tts.stop()
-        playing = false; paused = false; exporting = false
+        narrationGeneration++
+        CiceroEngine.stop()
+        playing = false; paused = false
         if (::playButton.isInitialized) playButton.text = "▶  Play"
-    }
-
-    private fun loadVoices() {
-        try {
-            voices = tts.voices?.filter { !it.isNetworkConnectionRequired }
-                ?.sortedBy { it.name } ?: emptyList()
-            if (voices.isEmpty()) voices = tts.voices?.sortedBy { it.name } ?: emptyList()
-            voiceSpinner.adapter = ArrayAdapter(
-                this, android.R.layout.simple_spinner_dropdown_item,
-                voices.map { "${it.name} (${it.locale.displayLanguage})" }
-                    .ifEmpty { listOf("Default voice") }
-            )
-        } catch (_: Exception) { }
     }
 
     private fun applyCiceroVoice() {
         val i = ciceroVoiceSpinner.selectedItemPosition
+        if (i < 0) return
+        val changed = prefs.getInt("ciceroVoiceIndex", 0) != i
         prefs.edit().putInt("ciceroVoiceIndex", i).apply()
-        val id = Voices.idAt(i)
-        if (id == Voices.DEFAULT_ID) {
-            speed = Voices.ORATOR_SPEED
-            if (ttsReady) { tts.setSpeechRate(speed); tts.setPitch(Voices.ORATOR_PITCH) }
-            toast("The Orator: deep epic narrator, default voice.")
-            setStatus("Narrator: The Orator (deep epic preset, default).")
-        } else {
-            if (ttsReady) tts.setPitch(1.0f)
-            toast("Narrator voice: ${Voices.pickerLabels[i]}")
-            setStatus("Narrator: ${Voices.pickerLabels[i]}. Samples: simoesctt.github.io/cicero-model")
+        if (CiceroEngine.isInstalled(this)) {
+            if (i == 0) {
+                setStatus("Narrator: The Orator (deep epic male, default).")
+            } else {
+                setStatus("Narrator: ${Voices.pickerLabels[i]}. " +
+                    "Press Preview voice to hear it.")
+            }
+        }
+        if (changed && playing) {
+            // Restart current chunk in the new voice.
+            narrationGeneration++
+            CiceroEngine.stop()
+            startNarration()
         }
     }
 
     private fun previewVoice() {
-        if (!ttsReady) { toast("Speech engine not ready yet."); return }
-        applyCiceroVoice()
-        tts.speak(Voices.SAMPLE_LINE, TextToSpeech.QUEUE_FLUSH, Bundle(), "cicero-preview")
-    }
-
-    private fun applyVoice() {
-        val i = voiceSpinner.selectedItemPosition
-        if (i in voices.indices) {
-            tts.voice = voices[i]
-            toast("Voice: ${voices[i].name}")
+        val i = ciceroVoiceSpinner.selectedItemPosition.coerceAtLeast(0)
+        prefs.edit().putInt("ciceroVoiceIndex", i).apply()
+        ensureVoicePack {
+            stopNarration()
+            setStatus("Previewing ${Voices.pickerLabels[i]}…")
+            Thread {
+                try {
+                    val (samples, sampleRate) = CiceroEngine.synthesize(
+                        this, Voices.SAMPLE_LINE, i, speed
+                    )
+                    CiceroEngine.play(samples, sampleRate)
+                    handler.post {
+                        setStatus("Narrator: ${Voices.pickerLabels[i]}.")
+                    }
+                } catch (e: Exception) {
+                    handler.post { toast("Preview failed: ${e.message}") }
+                }
+            }.start()
         }
     }
 
     // ---------- Export (Pro) ----------
     private fun exportChapters(indices: List<Int>) {
         val b = book ?: run { toast("Import a book first."); return }
-        if (!ttsReady) { toast("Speech engine not ready yet."); return }
         if (!isPro()) {
             showPro("Audio export is a Cicero Pro feature. Pro is US$9/month: " +
                 "unlimited narration and chapter-by-chapter audio files for your audiobook shelf.")
             return
         }
-        stopNarration()
-        exportQueue = indices.toMutableList()
-        exporting = true
-        setStatus("Exporting audio… keep Cicero open.")
-        continueExport()
-    }
-
-    private fun continueExport() {
-        val b = book ?: run { exporting = false; return }
-        if (exportQueue.isEmpty()) {
-            exporting = false
-            val dir = File(getExternalFilesDir(null), "CiceroAudio")
-            setStatus("Export complete. Audio files are in ${dir.absolutePath}")
-            toast("Export complete: ${dir.absolutePath}")
-            return
+        ensureVoicePack {
+            stopNarration()
+            val voiceIndex = prefs.getInt("ciceroVoiceIndex", 0)
+            setStatus("Exporting audio in ${Voices.pickerLabels[voiceIndex]}… keep Cicero open.")
+            Thread {
+                try {
+                    val dir = File(getExternalFilesDir(null), "CiceroAudio")
+                        .apply { mkdirs() }
+                    val safe = b.title.replace(Regex("[^A-Za-z0-9 ]"), "")
+                        .trim().replace(' ', '-').ifEmpty { "cicero" }
+                    for (idx in indices) {
+                        val ch = b.chapters[idx]
+                        handler.post {
+                            setStatus("Exporting chapter ${idx + 1} of ${b.chapters.size}…")
+                        }
+                        val all = mutableListOf<Float>()
+                        var sampleRate = 24000
+                        for (part in BookParser.chunks(ch.text)) {
+                            val (samples, rate) = CiceroEngine.synthesize(
+                                this, part, voiceIndex, speed
+                            )
+                            sampleRate = rate
+                            samples.forEach { all.add(it) }
+                        }
+                        val file = File(dir, "$safe-chapter-${idx + 1}.wav")
+                        CiceroEngine.writeWav(
+                            file, all.toFloatArray(), sampleRate
+                        )
+                    }
+                    val dirPath = File(getExternalFilesDir(null), "CiceroAudio")
+                        .absolutePath
+                    handler.post {
+                        setStatus("Export complete. Audio files are in $dirPath")
+                        toast("Export complete: $dirPath")
+                    }
+                } catch (e: Exception) {
+                    handler.post { toast("Export failed: ${e.message}") }
+                }
+            }.start()
         }
-        val idx = exportQueue.removeAt(0)
-        val ch = b.chapters[idx]
-        val dir = File(getExternalFilesDir(null), "CiceroAudio").apply { mkdirs() }
-        val safe = b.title.replace(Regex("[^A-Za-z0-9 ]"), "").trim().replace(' ', '-')
-        val file = File(dir, "$safe-chapter-${idx + 1}.wav")
-        val parts = BookParser.chunks(ch.text)
-        // synthesizeToFile overwrites per call, so export chapter text in one
-        // utterance where the engine allows; long chapters are split by the
-        // engine queue into the same file sequentially via part files.
-        if (parts.size == 1) {
-            tts.synthesizeToFile(parts[0], Bundle(), file, "export-$idx")
-        } else {
-            // Write a playlist of part files, then note it in status.
-            parts.forEachIndexed { p, text ->
-                val pf = File(dir, "$safe-chapter-${idx + 1}-part-${p + 1}.wav")
-                tts.synthesizeToFile(text, Bundle(), pf, "export-$idx-$p")
-            }
-            // Last utterance triggers continueExport via onDone.
-        }
-        setStatus("Exporting chapter ${idx + 1} of ${b.chapters.size}…")
     }
 
     // ---------- Pro ----------
@@ -499,7 +563,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
-        if (::tts.isInitialized) { tts.stop(); tts.shutdown() }
+        stopNarration()
         super.onDestroy()
     }
 }

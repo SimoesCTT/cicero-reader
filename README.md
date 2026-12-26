@@ -7,7 +7,7 @@ books to you: import an EPUB, PDF or text file on your Android phone, press
 play, and listen chapter by chapter. Your books never leave your phone.
 No account, no cloud, no subscription trap to start.
 
-**Download:** [Cicero 1.2.0 APK](https://github.com/SimoesCTT/cicero-reader/releases/latest)
+**Download:** [Cicero 1.3.0 APK](https://github.com/SimoesCTT/cicero-reader/releases/latest)
 **Page:** https://simoesctt.github.io/cicero-reader/
 
 ## Rust inside
@@ -24,9 +24,12 @@ play/pause. The desktop companion is a std-only Rust CLI. No Python.
 - Chapter list with narration minutes, open any chapter
 - **Play / pause / resume / stop**, previous and next chapter
 - Automatic next chapter, position remembered between sessions
-- **Voices**: pick from the on-device voices on your phone
+- **Voices**: 53 real Cicero narrator voices synthesised on your phone -
+  every voice in the picker genuinely sounds different. The phone's system
+  voice is never used.
 - **Speed** control from 0.5x to 1.5x
-- Fully on-device narration; works offline, in a plane, in a tunnel
+- Fully on-device narration; after a one-time 132 MB voice-pack download
+  on first use, it works offline, in a plane, in a tunnel
 
 ## Voices
 
@@ -34,11 +37,15 @@ play/pause. The desktop companion is a std-only Rust CLI. No Python.
 the great screen orators of the classical epic era, slowed and lowered for
 gravitas. An original preset, not a clone of any actor.
 
-54 voices in the picker: 20 American English, 8 British English, 5 Japanese,
-8 Mandarin Chinese, 3 Spanish, 1 French, 4 Hindi, 2 Italian and
-3 Brazilian Portuguese. Heart (grade A) and Bella (A-) are the finest female
-voices; Emma leads the British voices. Hear samples of the main voices at
-https://simoesctt.github.io/cicero-model/
+53 voices in the picker plus The Orator: 20 American English, 8 British
+English, 5 Japanese, 8 Mandarin Chinese, 2 Spanish, 1 French, 4 Hindi,
+2 Italian and 3 Brazilian Portuguese. Each is a distinct speaker in the
+Cicero voice model running on-device (ONNX int8). Heart (grade A) and Bella
+(A-) are the finest female voices; Emma leads the British voices. Hear
+samples of the main voices at https://simoesctt.github.io/cicero-model/
+
+Narration text support is English and Chinese; the other voices speak with
+their own timbre and accent.
 
 ## Free and Pro
 
@@ -63,7 +70,8 @@ shares the same Pro unlock.
 
 ## Honest limits
 
-- Narration quality depends on the speech voices installed on your phone.
+- First use downloads the 132 MB Cicero voice pack (checksum-verified);
+  after that, narration is fully offline.
 - PDF import extracts embedded text; scanned-image PDFs have no text to read.
   EPUB and text files work best.
 - Audio export writes WAV chapter files (long chapters as part files).

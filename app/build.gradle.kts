@@ -7,10 +7,11 @@ android {
     compileSdk = 34
     defaultConfig {
         applicationId = "com.simoesctt.cicero"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -29,4 +30,12 @@ android {
     buildTypes { getByName("release") { if (System.getenv("KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release") } }
 }
 android { packaging { jniLibs { useLegacyPackaging = true } } }
-dependencies { testImplementation("junit:junit:4.13.2") }
+dependencies {
+    // Cicero voice engine runtime (sherpa-onnx, static-linked ONNX Runtime).
+    // The AAR is fetched pinned + checksum-verified by CI (see workflow);
+    // it is not committed to the repo.
+    implementation(files("libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar"))
+    // Unpacks the one-time voice pack download (.tar.bz2).
+    implementation("org.apache.commons:commons-compress:1.26.1")
+    testImplementation("junit:junit:4.13.2")
+}

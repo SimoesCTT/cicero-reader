@@ -43,6 +43,32 @@ class CiceroTest {
         assertEquals(1, book.chapters.size)
         assertTrue(book.chapters[0].text.contains("senate"))
     }
+    @Test fun everyVoiceIsADistinctSpeaker() {
+        assertEquals(53, Voices.all.size)
+        val sids = Voices.all.map { Voices.speakerIds.getValue(it.id) }
+        assertEquals("every voice must map to a distinct speaker", 53, sids.toSet().size)
+        assertTrue(sids.all { it in 0..52 })
+        // Picker: Orator first, then one entry per voice, all distinct sids
+        // except The Orator deliberately shares George's base speaker.
+        assertEquals(54, Voices.pickerLabels.size)
+        assertEquals(Voices.speakerIds.getValue("bm_george"), Voices.sidAt(0))
+        val pickerSids = (1 until Voices.pickerLabels.size).map { Voices.sidAt(it) }
+        assertEquals(53, pickerSids.toSet().size)
+    }
+    @Test fun oratorIsDeepMaleDefault() {
+        assertEquals("the_orator", Voices.idAt(0))
+        assertEquals("bm_george", Voices.ORATOR_BASE_VOICE)
+        assertTrue(Voices.ORATOR_PITCH < 1.0f)
+        assertTrue(Voices.ORATOR_SPEED < 1.0f)
+        val george = Voices.all.first { it.id == "bm_george" }
+        assertEquals("Male", george.gender)
+    }
+    @Test fun pitchShiftDeepens() {
+        val samples = FloatArray(24000) { 0.5f }
+        val shifted = CiceroEngine.pitchShift(samples, 0.8f)
+        assertEquals(30000, shifted.size)
+        assertTrue(shifted.all { it == 0.5f })
+    }
     @Test fun proGateFreeLimit() {
         assertNull(ProGate.blockReason(0, false))
         assertNotNull(ProGate.blockReason(20, false))

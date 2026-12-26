@@ -1,7 +1,7 @@
 package com.simoesctt.cicero
 
 /**
- * Cicero voice catalogue: 54 voices across 9 languages.
+ * Cicero voice catalogue: 53 voices across 9 languages.
  * Default narrator: The Orator - a deep, epic male preset in the spirit of
  * the great screen orators of the classical epic era. It is an original
  * preset (deep British male voice, slowed and lowered), not a clone of any
@@ -57,7 +57,6 @@ object Voices {
         Voice("bm_daniel", "Daniel", "British English", "Male", "D"),
         Voice("ef_dora", "Dora", "Spanish", "Female", ""),
         Voice("em_alex", "Alex", "Spanish", "Male", ""),
-        Voice("em_santa", "Santa (ES)", "Spanish", "Male", ""),
         Voice("ff_siwis", "Siwis", "French", "Female", ""),
         Voice("hf_alpha", "Alpha (HI)", "Hindi", "Female", ""),
         Voice("hf_beta", "Beta (HI)", "Hindi", "Female", ""),
@@ -83,10 +82,40 @@ object Voices {
         Voice("zm_yunyang", "Yunyang", "Mandarin Chinese", "Male", "D")
     )
 
-    /** Picker labels: The Orator first (default), then all 54 voices. */
+    /** Picker labels: The Orator first (default), then all 53 voices. */
     val pickerLabels: List<String> =
         listOf(DEFAULT_LABEL) + all.map { it.label }
 
     fun idAt(pickerIndex: Int): String =
         if (pickerIndex <= 0) DEFAULT_ID else all[pickerIndex - 1].id
+
+    /**
+     * Speaker id inside the Cicero voice model for each voice. Every entry
+     * is a distinct speaker, so every picker choice sounds different.
+     * The Orator speaks with the deep British male base voice (bm_george),
+     * slowed and pitch-lowered by the engine.
+     */
+    val speakerIds: Map<String, Int> = mapOf(
+        "af_alloy" to 0, "af_aoede" to 1, "af_bella" to 2, "af_heart" to 3,
+        "af_jessica" to 4, "af_kore" to 5, "af_nicole" to 6, "af_nova" to 7,
+        "af_river" to 8, "af_sarah" to 9, "af_sky" to 10,
+        "am_adam" to 11, "am_echo" to 12, "am_eric" to 13, "am_fenrir" to 14,
+        "am_liam" to 15, "am_michael" to 16, "am_onyx" to 17, "am_puck" to 18,
+        "am_santa" to 19,
+        "bf_alice" to 20, "bf_emma" to 21, "bf_isabella" to 22, "bf_lily" to 23,
+        "bm_daniel" to 24, "bm_fable" to 25, "bm_george" to 26, "bm_lewis" to 27,
+        "ef_dora" to 28, "em_alex" to 29, "ff_siwis" to 30,
+        "hf_alpha" to 31, "hf_beta" to 32, "hm_omega" to 33, "hm_psi" to 34,
+        "if_sara" to 35, "im_nicola" to 36,
+        "jf_alpha" to 37, "jf_gongitsune" to 38, "jf_nezumi" to 39,
+        "jf_tebukuro" to 40, "jm_kumo" to 41,
+        "pf_dora" to 42, "pm_alex" to 43, "pm_santa" to 44,
+        "zf_xiaobei" to 45, "zf_xiaoni" to 46, "zf_xiaoxiao" to 47,
+        "zf_xiaoyi" to 48, "zm_yunjian" to 49, "zm_yunxi" to 50,
+        "zm_yunxia" to 51, "zm_yunyang" to 52
+    )
+
+    fun sidAt(pickerIndex: Int): Int =
+        if (pickerIndex <= 0) speakerIds.getValue(ORATOR_BASE_VOICE)
+        else speakerIds.getValue(all[pickerIndex - 1].id)
 }
