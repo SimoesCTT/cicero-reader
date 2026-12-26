@@ -1,6 +1,6 @@
 [package]
 name = "cicero-reader"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Cicero - book reader narrator. Android app plus Rust desktop companion. Pro US$9/month."
 license = "LicenseRef-Source-Available-1.0"

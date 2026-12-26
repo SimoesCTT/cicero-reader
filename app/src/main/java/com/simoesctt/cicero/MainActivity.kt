@@ -270,7 +270,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             this, android.R.layout.simple_spinner_dropdown_item,
             b.chapters.mapIndexed { i, c -> "${i + 1}. ${c.title}" }
         )
-        setStatus("${b.chapters.size} chapters, about ${b.approxMinutes} minutes of narration.")
+        val rustMins = RustCore.minutesOr(b.chapters.joinToString(" ") { it.text }, b.approxMinutes)
+        setStatus("${b.chapters.size} chapters, about $rustMins minutes of narration." +
+            if (RustCore.available) " Rust core active." else "")
         openChapter(chapter.coerceIn(0, b.chapters.size - 1))
     }
 

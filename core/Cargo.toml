@@ -1,0 +1,18 @@
+[package]
+name = "cicero-core"
+version = "1.1.0"
+edition = "2021"
+description = "Cicero Rust core for Android (JNI/NDK): chapters, chunks, Pro unlock."
+license = "LicenseRef-Source-Available-1.0"
+
+[lib]
+name = "cicero_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

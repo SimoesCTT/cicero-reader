@@ -9,8 +9,8 @@ android {
         applicationId = "com.simoesctt.cicero"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -28,4 +28,5 @@ android {
     }
     buildTypes { getByName("release") { if (System.getenv("KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release") } }
 }
+android { packaging { jniLibs { useLegacyPackaging = true } } }
 dependencies { testImplementation("junit:junit:4.13.2") }

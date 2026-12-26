@@ -7,8 +7,16 @@ books to you: import an EPUB, PDF or text file on your Android phone, press
 play, and listen chapter by chapter. Your books never leave your phone.
 No account, no cloud, no subscription trap to start.
 
-**Download:** [Cicero 1.0.0 APK](https://github.com/SimoesCTT/cicero-reader/releases/latest)
+**Download:** [Cicero 1.1.0 APK](https://github.com/SimoesCTT/cicero-reader/releases/latest)
 **Page:** https://simoesctt.github.io/cicero-reader/
+
+## Rust inside
+
+Cicero is Rust. The Android app carries a **Rust core through JNI/NDK**
+(`core/`, built with cargo-ndk for arm64, armv7 and x86_64): chapter
+splitting, narration chunking, minutes estimate and Pro unlock verification
+run in Rust on your phone. Kotlin is only the shell for import, voices and
+play/pause. The desktop companion is a std-only Rust CLI. No Python.
 
 ## What it does
 

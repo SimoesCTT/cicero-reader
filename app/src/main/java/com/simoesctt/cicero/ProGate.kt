@@ -55,6 +55,8 @@ object ProGate {
     }
 
     fun unlockUntil(code: String, todayYyyymm: String): String? {
+        // Rust core verifies first; Kotlin hash check is the fallback.
+        RustCore.verifyOrNull(code, todayYyyymm)?.let { return it }
         val norm = code.uppercase().filter { it.isLetterOrDigit() }
         if (!norm.startsWith("CC") || norm.length != 20) return null
         val ym = norm.substring(2, 8)
