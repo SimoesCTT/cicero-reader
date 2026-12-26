@@ -14,7 +14,8 @@ object ProGate {
     const val FREE_MINUTES_PER_DAY = 20
     const val PRO_PRICE_USD_MONTH = 9
     // Stripe checkout link is wired in after creation; until then buyers email support.
-    const val STRIPE_PRO_URL = ""
+    const val STRIPE_PRO_URL = "https://buy.stripe.com/14AdR21Ujf8t7ZL1rlbbG0z"
+    const val PAYHIP_URL = "https://payhip.com/b/EV8B5"
     const val SUPPORT_EMAIL = "amexsimoes@gmail.com"
 
     private val codeHashes = mapOf(
@@ -49,7 +50,7 @@ object ProGate {
         pro -> null
         minutesUsedToday >= FREE_MINUTES_PER_DAY ->
             "Free limit reached: $FREE_MINUTES_PER_DAY minutes of narration today. " +
-            "Cicero Pro is US$9/month for unlimited narration, chapter batch and audio export. " +
+            "Cicero Pro is US$9/month for unlimited narration, chapter batch and audio export. Subscribe: $STRIPE_PRO_URL or $PAYHIP_URL. " +
             "Email $SUPPORT_EMAIL to subscribe; your unlock code arrives by email."
         else -> null
     }
