@@ -1,5 +1,9 @@
 # Cicero store copy
 
+## Live checkout links (wired 2026-12-26)
+- Stripe: https://buy.stripe.com/14AdR21Ujf8t7ZL1rlbbG0z
+- Payhip: https://payhip.com/b/EV8B5
+
 ## Payhip
 Title: Cicero - Book Reader Narrator (Android, Pro)
 Price: US$9/month if memberships allow; otherwise US$9 for one month stated plainly.
