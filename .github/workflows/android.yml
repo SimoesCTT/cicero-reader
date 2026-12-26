@@ -26,7 +26,19 @@ jobs:
           echo "dc5ac19a28dee3bffc5e5a5d50cb6afa977703fc4a7ee535a308506990fdd295  app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar" | sha256sum -c -
           ls -lh app/libs/
       - name: Unit tests
-        run: gradle testDebugUnitTest
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest 2>&1 | tee /tmp/test.log
+      - name: Publish failure log
+        if: failure()
+        run: |
+          tail -n 200 /tmp/test.log > ci-failure.log || true
+          git config user.name "ci-diagnostics"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B ci-diagnostics
+          git add -f ci-failure.log
+          git commit -m "CI failure log" || true
+          git push -f origin ci-diagnostics || true
       - name: Rust CLI and core tests
         run: |
           cargo test --release
