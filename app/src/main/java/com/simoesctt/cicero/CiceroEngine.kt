@@ -127,8 +127,7 @@ object CiceroEngine {
                     tokens = File(dir, "tokens.txt").absolutePath,
                     dataDir = File(dir, "espeak-ng-data").absolutePath,
                     lexicon = lexicon,
-                    lang = "en",
-                    dictDir = File(dir, "dict").absolutePath
+                    lang = "en"
                 ),
                 numThreads = 4,
                 debug = false,
